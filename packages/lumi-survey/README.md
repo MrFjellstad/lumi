@@ -22,7 +22,7 @@ pnpm add @navikt/lumi-survey @navikt/ds-react @navikt/ds-css
 
 ## 3. Legg surveyen i appen
 
-Importer Aksel-stilarket før Lumi-stilarket, og bruk `survey` fra filen du kopierte fra Surveyverksted:
+Importer Aksel-stilarket før Lumi-stilarket, og bruk `survey` fra filen dere kopierte fra Surveyverksted:
 
 ```tsx
 import "@navikt/ds-css";
@@ -47,6 +47,20 @@ Bytt eksempelverdien i `surveyId` med en stabil ID for surveyen i appen. Dere fi
 Med `{ endpoint }` sender widgeten svarene selv til appens backend, med tidsgrense og ett nytt forsøk ved 429 og 503. Trenger backenden mer, kan dere lage en egen transport. Se [Send svarene](https://navikt.github.io/lumi/kom-i-gang/konfigurer-survey#send-svarene). I Next.js App Router importerer dere widgeten fra `@navikt/lumi-survey/client`.
 
 Widgeten bruker Nav-dekoratørens samtykkeløsning for å huske at brukeren har lukket surveyen. På interne flater uten dekoratøren, sett `behavior={{ storageStrategy: "localStorage" }}` på `LumiSurveyDock`. Se [Lagring](https://navikt.github.io/lumi/guider/lagring) for innstillinger.
+
+### Ved innholdet
+
+Fra versjon 2.6.0 kan dere plassere surveyen ved innholdet den gjelder. Importer `LumiSurveyInline` fra `@navikt/lumi-survey` og bruk samme `survey` og `transport` som i eksempelet over.
+
+```tsx
+<LumiSurveyInline
+  surveyId="kalkulator-tilbakemelding"
+  survey={survey}
+  transport={{ endpoint: "/api/lumi/feedback" }}
+/>
+```
+
+Kvitteringen vises på samme sted som spørsmålene. [Vis surveyen ved innholdet](https://navikt.github.io/lumi/guider/inline-survey).
 
 ## 4. Koble til Lumi og se svarene
 

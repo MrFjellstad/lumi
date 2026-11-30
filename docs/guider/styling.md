@@ -21,7 +21,7 @@ Hvis widgeten vises uten farger og med rar layout, sjekk at begge CSS-importene 
 
 ## `style`-prop
 
-Med `style` kan dere endre plassering og farger og legge til egne CSS-klasser:
+På `LumiSurveyDock` kan dere velge plassering og farger med `style`.
 
 ```tsx
 <LumiSurveyDock
@@ -50,6 +50,10 @@ Widgeten ligger som standard nederst til høyre, over Frida-chatboten i Nav-deko
 ### Alle feltene i `style`
 
 Alle feltene står i [`style` i props-referansen](/referanse/props-referanse#style-lumisurveystyle).
+
+## `LumiSurveyInline`
+
+Sett bredden på elementet rundt surveyen. Med [`style` på `LumiSurveyInline`](/referanse/props-referanse#inline-style) kan dere velge bakgrunnsfarge, kantfarge og egne CSS-klasser.
 
 ## Aksel-kompatibilitet
 

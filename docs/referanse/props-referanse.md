@@ -6,6 +6,8 @@ title: Props-referanse
 
 Setter dere opp widgeten for første gang, start med [Legg surveyen i appen](/kom-i-gang/konfigurer-survey).
 
+`LumiSurveyDock` viser surveyen i et panel nederst i vinduet. For en survey på selve siden, se [props på `LumiSurveyInline`](#lumisurveyinline).
+
 ## Props på `LumiSurveyDock`
 
 | Prop | Type | Påkrevd | Beskrivelse |
@@ -52,7 +54,7 @@ interface SurveyPageV1 {
 
 Dokumentet må ha minst én side, og hver side må ha minst ett spørsmål. Side- og spørsmåls-ID-er skal være stabile og unike i dokumentet.
 
-`type` sendes som `surveyType` og er en del av definisjonen som Lumi API låser for `surveyId`. Utelater dere `type`, sendes surveyen som `custom`. Flytter dere en eldre survey som hadde en annen type, til `SurveyDocumentV1`, må dere sette samme `type` som før. Ellers svarer API-et med 409. Se [Survey-identitet og endringer](/guider/survey-identitet).
+`type` sendes som `surveyType` og er en del av definisjonen som Lumi API låser for `surveyId`. Utelater dere `type`, sendes surveyen som `custom`. Se [Survey-identitet og endringer](/guider/survey-identitet).
 
 ```typescript
 import type { SurveyDocumentV1 } from "@navikt/lumi-survey";
@@ -170,7 +172,7 @@ Se [Tidsgrense og nytt forsøk](/kom-i-gang/konfigurer-survey#tidsgrense-og-nytt
 
 - `auto` er standard og anbefalt. Et dokument med flere sider vises stegvis. Et dokument med én side viser alle spørsmålene samtidig.
 - `singlePage` viser alle synlige sider samtidig. Sidetitler og beskrivelser beholdes.
-- `steps` har samme sidebaserte resultat som `auto` for et dokument med flere sider. Verdien finnes hovedsakelig av hensyn til eldre konfigurasjoner.
+- `steps` har samme sidebaserte resultat som `auto` for et dokument med flere sider.
 
 Velkomstsiden og takkesiden er ikke med i framdriften.
 
@@ -232,7 +234,7 @@ I eksempelet beholder widgeten `intro.startLabel`, `success.title` og `success.b
 | `body` | `ReactNode` | – | Innhold under overskriften |
 | `startLabel` | `string` | `"Start"` | Knapp som starter surveyen |
 
-En tom `startLabel` faller tilbake til `"Start"`. En velkomstside med tom dokumenttittel vises ikke. Utkast kan være ufullstendige, men en versjon fra Surveyverksted må ha en tittel.
+En tom `startLabel` gir knappeteksten **Start**. Velkomstsiden krever en dokumenttittel og, fra versjon 2.6.0, minst ett synlig spørsmål.
 
 ### `success`: `LumiSurveySuccessConfig`
 
@@ -282,8 +284,44 @@ interface LumiSurveyContext {
 
 Se [Context og tags](/guider/context-og-tags) for personvernråd og eksempler.
 
-## Eldre konfigurasjoner
+## Props på `LumiSurveyInline` {#lumisurveyinline}
 
-`LumiSurveyDefinition` godtar fortsatt den eldre, flate `LumiSurveyConfig`. Presets, builder-funksjoner, `logic` og spørsmålsbasert `questionLayout: "steps"` fortsetter også å virke i 2.x. Ikke bruk disse mekanismene i nye surveyer.
+`LumiSurveyInline` finnes fra versjon 2.6.0. Se [Vis surveyen ved innholdet](/guider/inline-survey) for hvordan den brukes.
 
-Se [Migrer en eldre survey](/referanse/migrer-eldre-survey) hvis dere vedlikeholder en eksisterende konfigurasjon.
+| Prop | Type | Påkrevd | Beskrivelse |
+| :--- | :--- | :---: | :--- |
+| `surveyId` | `string` | Ja | Stabil identifikator for analyseserien. Flere surveyer på samme side kan ha samme `surveyId` |
+| `survey` | `SurveyDocumentV1` | Ja | Dokumentet med spørsmål og sider fra Surveyverksted |
+| `transport` | `LumiSurveyEndpoint \| LumiSurveyTransport` | Ja | Endepunkt i appens backend eller egen funksjon for innsending |
+| `headingLevel` | `"2" \| "3" \| "4" \| "5"` | Nei | Nivået på overskriften i surveyen. Standard er `"2"`. Se [Overskriftsnivå](/guider/inline-survey#overskriftsniva) |
+| `context` | `LumiSurveyContext` | Nei | Tilleggsopplysninger om svaret. Se [Context og tags](/guider/context-og-tags) |
+| `behavior` | `LumiSurveyInlineBehavior` | Nei | Styrer sidevisning, framdrift og informasjon om personopplysninger |
+| `events` | `LumiSurveyEvents` | Nei | Funksjoner som kalles ved hendelser. Se [Visning og svartid](/guider/inline-survey#visning-og-svartid) |
+| `labels` | `LumiSurveyLabels` uten `cancel` og `minimizedButton` | Nei | Tekster for knapper og feilmeldinger |
+| `intro` | `LumiSurveyIntroConfig` | Nei | Overstyrer innhold på velkomstsiden per felt |
+| `success` | `{ title?: string; body?: ReactNode }` | Nei | Overstyrer tittel og innhold på kvitteringen per felt |
+| `style` | `LumiSurveyInlineStyle` | Nei | Egne CSS-klasser og farger på rammen |
+| `lang` | `string` | Nei | Språket i teksten fra surveyen, som på `LumiSurveyDock` |
+
+### `behavior`: `LumiSurveyInlineBehavior` {#inline-behavior}
+
+| Felt | Type | Standard | Beskrivelse |
+| :--- | :--- | :--- | :--- |
+| `questionLayout` | `"auto" \| "singlePage"` | `"auto"` | Hvordan sidene vises, se [`questionLayout`](#questionlayout) |
+| `showPersonalDataNotice` | `boolean` | `true` | Vis informasjon om personopplysninger |
+| `personalDataNotice` | `ReactNode` | – | Egen informasjon om personopplysninger |
+| `collectLocation` | `boolean` | `false` | Samle inn `pathname` automatisk |
+| `showProgress` | `boolean` | `false` | Vis framdrift når minst to steg kan nås |
+| `initialPageId` | `string` | – | Start på denne synlige siden. Laget for forhåndsvisning |
+| `simulatedViewport` | `{ width: number; height: number }` | – | Simuler størrelse og enhetstype for synlighetsregler i innebygd forhåndsvisning. Bredden på surveyen følger fortsatt elementet den står i |
+
+### `style`: `LumiSurveyInlineStyle` {#inline-style}
+
+| Felt | Type | Standard | Beskrivelse |
+| :--- | :--- | :--- | :--- |
+| `containerClassName` | `string` | – | Ekstra CSS-klasse for elementet rundt surveyen, som har klassen `lumi-survey-inline` |
+| `panelClassName` | `string` | – | Ekstra CSS-klasse for rammen |
+| `panelBackground` | Aksel `Box`-token | `"default"` | Bakgrunnsfarge |
+| `panelBorderColor` | Aksel `Box`-token | `"neutral-subtle"` | Kantfarge |
+
+Bredden setter dere på elementet surveyen står i, se [Bredde og utseende](/guider/inline-survey#bredde-og-utseende).

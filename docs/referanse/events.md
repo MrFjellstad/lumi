@@ -35,9 +35,11 @@ Send et `events`-objekt til `LumiSurveyDock`:
 
 ### `onViewDock`
 
-Kalles én gang hver gang panelet faktisk åpnes for brukeren, enten det vises åpent fra start eller brukeren åpner det fra den minimerte knappen. Den minimerte knappen alene teller ikke.
+`LumiSurveyDock` kaller funksjonen hver gang panelet åpnes. Den minimerte knappen teller ikke som en visning.
 
-Fra versjon 2.3.0 venter widgeten til den har lest lagringen. Brukere på nav.no som ikke har samtykket til `surveys`, og alle brukere i apper uten Nav-dekoratøren som ikke setter `storageStrategy: "localStorage"`, ser bare den minimerte knappen. De teller ikke før de åpner surveyen selv. Regner dere svarandel mot antall visninger, får tallserien et brudd ved 2.3.0.
+`LumiSurveyInline` kaller funksjonen ved første visning eller tidligere hvis brukeren samhandler med surveyen. Se [Visning og svartid](/guider/inline-survey#visning-og-svartid).
+
+Fra versjon 2.3.0 venter `LumiSurveyDock` til den har lest lagringen. Brukere på nav.no som ikke har samtykket til `surveys`, og alle brukere i apper uten Nav-dekoratøren som ikke setter `storageStrategy: "localStorage"`, ser bare den minimerte knappen. De teller ikke før de åpner surveyen selv. Regner dere svarandel mot antall visninger, får tallserien et brudd ved 2.3.0.
 
 ```ts
 onViewDock?: (surveyId: string) => void;
@@ -90,7 +92,7 @@ onValidationFailed?: (missingQuestionIds: string[]) => void;
 
 ### `onReset`
 
-Kalles når skjemaet nullstilles, for eksempel når brukeren lukker widgeten og `resetOnClose` er `true`.
+Gjelder `LumiSurveyDock`. Kalles når skjemaet nullstilles, for eksempel når brukeren lukker panelet med `resetOnClose: true`.
 
 ```ts
 onReset?: () => void;
@@ -98,7 +100,7 @@ onReset?: () => void;
 
 ### `onDismissalPersistFailed`
 
-Kalles når widgeten ikke klarer å lagre at brukeren har lukket surveyen eller sendt inn svar. Lagringen skjer rett etter en vellykket innsending, så også den kan utløse hendelsen. Funksjonen kalles i tillegg når widgeten ikke klarer å fjerne en lagret lukking, enten fordi brukeren åpner surveyen igjen, eller fordi ventetiden er over når siden lastes. Det skjer typisk når brukeren ikke har gitt samtykke, eller når `localStorage` ikke er tilgjengelig. Å lese lagringen utløser ikke hendelsen. Finnes det ingenting å fjerne, prøver ikke widgeten.
+Gjelder `LumiSurveyDock`. Kalles hvis widgeten ikke får lagret at brukeren har lukket eller besvart surveyen. Kalles også hvis widgeten ikke får fjernet en lagret lukking når brukeren åpner surveyen igjen eller ventetiden er over. Dette kan skje hvis samtykke mangler eller `localStorage` er utilgjengelig.
 
 ```ts
 onDismissalPersistFailed?: (cause: unknown) => void;
@@ -179,10 +181,6 @@ import * as amplitude from "@amplitude/analytics-browser";
   }}
 />
 ```
-
-Eldre, flate konfigurasjoner kaller `onStepChange` én gang per spørsmål i
-stegvis visning. Etter migrering kan en side med flere spørsmål derfor gi færre
-kall.
 
 ## TypeScript-interface
 

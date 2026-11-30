@@ -4,6 +4,87 @@ All notable changes to `@navikt/lumi-survey` will be documented in this file.
 
 This project follows SemVer.
 
+## [2.6.0] - Unreleased
+
+### Added
+
+- `LumiSurveyInline` places a survey next to the content it asks about. It
+  uses the same survey document and transport as `LumiSurveyDock` and is
+  available from both `@navikt/lumi-survey` and `@navikt/lumi-survey/client`.
+  - The receipt stays on the page. The component stores nothing in the browser
+    and starts fresh on the next page load.
+  - The survey fits its container and can be placed inside an existing form.
+    Use `headingLevel` to match the surrounding headings.
+  - `onViewDock` fires on the first view or interaction. This is also the
+    start of the time reported in `timeToCompleteMs`.
+
+- `resolveDocumentVisibility` tells which questions of a `SurveyDocumentV1`
+  a survey shows with given answers and metadata, as both components resolve
+  them: a question hidden by its condition also hides the questions that
+  depend on its answer. It takes the questions of the document's pages as
+  they are, and gives back the visible ones with the same type, and their
+  answers in an object without a prototype: a question without an answer
+  gives `undefined`, also when its id is `constructor`.
+  `classifyDeviceTypeByViewport` gives the `deviceType` a survey reports for
+  a `simulatedViewport` of a given width. An authoring preview can use them
+  to show which questions its survey shows.
+
+### Fixed
+
+- A survey with several pages asks for at least one answer when every
+  question is skipped. The API rejects submissions with no answers.
+
+- When sending fails, `LumiSurveyDock` returns focus to the submit button,
+  or to the next button when that button sent the survey because no later
+  question is shown. Chromium and WebKit move focus to `<body>` when the
+  focused button is disabled during the submit, and focus stayed there. Focus is left alone
+  when the user has moved it to the page in the meantime.
+- The receipt no longer takes focus when focus had gone from the dock to the
+  page and then to no element while the answer was sent. Browsers drop focus
+  from the disabled submit button without a blur event, so the dock did not
+  know that focus had left it. This now also holds when a dialog on the page
+  stops the focus event, and when the dock is shown in an iframe through a
+  portal and focus went to an element in the iframe's own document.
+- The receipt takes focus after a click on the submit button that leaves
+  focus where it was, as with a mouse in Safari or a screen reader in browse
+  mode. A click outside the dock while the answer is sent counts as leaving
+  it, also on the page around an iframe the dock is in.
+- A form that the app renders from the dock through a portal, such as a
+  search in a dialog opened from `personalDataNotice`, no longer sends the
+  dock's answer when it is submitted, and the dock no longer stops that
+  form from being sent.
+- A question id or a metadata key that every JavaScript object has, such as
+  `constructor` or `toString`, no longer counts as answered or set. A
+  condition on such a question was met without an answer, and an optional
+  text field with such an id stopped the submit as invalid.
+- In an iframe, the dock no longer takes focus from the page around the
+  iframe when the user went there while the answer was sent. The iframe
+  hears nothing when focus leaves it for that page.
+- The star rating shrinks to fit a panel narrower than about 20rem, for
+  example the dock in a viewport under 370px. The stars previously kept
+  their size and stuck out of their buttons.
+- A page title or page description that is only spaces no longer gives
+  `LumiSurveyDock` an empty heading or paragraph. The page is shown as one
+  without a title.
+- A searchable multi-choice question answers with the option the keyboard is
+  on, also when two option values differ only in case, spaces or hyphens,
+  such as `A B` and `a-b`. Aksel built the same DOM id for both options, and
+  Enter picked the other one. The DOM id of an option now ends with its
+  position in the list, in both components.
+- `LumiSurveyDock` finds its headings and fields in the document or shadow
+  tree it is rendered in. In a shadow tree, or shown in an iframe through a
+  portal, focus was not moved to the next page, the missing field or the
+  receipt.
+- `LumiSurveyDock` no longer shows the intro of a document that has no
+  visible question for the user, for example when every question has a
+  `visibleIf` rule for another device. The start button led to nothing, and
+  the dock vanished with focus in it. `onViewDock` is not called for such a
+  document.
+- With `success.autoClose` and `behavior.resetOnClose: false`, closing the
+  receipt before the automatic close no longer leaves a focus move waiting.
+  It could later pull focus from the page to the minimized button, for
+  example when the app passed a new `survey`.
+
 ## [2.5.1] - 2026-11-23
 
 ### Fixed

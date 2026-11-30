@@ -6,7 +6,7 @@ title: Feilsøking
 
 ## Surveyen vises ikke
 
-Komponenten er rendret, men ingenting vises på skjermen.
+For `LumiSurveyInline`, se **Surveyen ved innholdet vises ikke** og sjekk CSS-importene. For `LumiSurveyDock`, start med `initialOpen`.
 
 ::: details Sjekk 1: `initialOpen` er satt til `false`
 Widgeten starter som standard åpen (`initialOpen: true`). Hvis dere har satt `initialOpen: false`, vises bare den minimerte knappen, og brukeren må åpne surveyen selv. Widgeten starter også minimert når den ikke får lagre, for eksempel når brukeren ikke har samtykket. Se [Uten samtykke](/guider/lagring#uten-samtykke).
@@ -43,9 +43,13 @@ Ikke sett `dismissCooldownDays: 0`. Da går ventetiden aldri ut, og surveyen åp
 Uten CSS-importene kan elementer i widgeten bli usynlige. Se [Layout virker tom](#layout-virker-tom) lenger ned.
 :::
 
+::: details Surveyen ved innholdet vises ikke
+`LumiSurveyInline` vises først når komponenten er lastet i nettleseren. Sjekk at `visibleIf`-reglene tillater minst ett spørsmål. Hvis `transport` er ugyldig, beskriver en `[Lumi]`-melding i nettleserkonsollen feilen.
+:::
+
 ## Widgeten virker ikke i Next.js App Router
 
-Importer `LumiSurveyDock` fra `@navikt/lumi-survey/client` i en serverkomponent,
+Importer widgeten fra `@navikt/lumi-survey/client` i en serverkomponent,
 eller start filen som bruker `@navikt/lumi-survey`, med `"use client"`. Får dere
 feilen «Functions cannot be passed directly to Client Components», sender
 serverkomponenten en funksjon, for eksempel `events` eller en transport med
