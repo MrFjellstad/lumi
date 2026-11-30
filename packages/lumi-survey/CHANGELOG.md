@@ -4,7 +4,14 @@ All notable changes to `@navikt/lumi-survey` will be documented in this file.
 
 This project follows SemVer.
 
-## [2.6.0] - Unreleased
+## [2.6.1] - Unreleased
+
+### Fixed
+
+- Console messages for the built-in transport omit the configured endpoint and
+  report the validation problem or the HTTP status and failure reason.
+
+## [2.6.0] - 2026-11-30
 
 ### Added
 
