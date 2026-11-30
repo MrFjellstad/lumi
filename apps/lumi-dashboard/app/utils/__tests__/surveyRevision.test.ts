@@ -1,12 +1,24 @@
 import type { SurveyDocumentV1 } from "@navikt/lumi-survey";
 import { describe, expect, it } from "vitest";
+import type { SurveyPresentation } from "~/types/surveyAuthoring";
 import {
   analyticalStructure,
   createRevisionMarkdown,
   describeRevisionChanges,
   serializeSurveyDocumentJson,
   serializeSurveyDocumentTypeScript,
+  serializeSurveyEmbedExample,
 } from "../surveyRevision";
+
+const FLOATING_PANEL: SurveyPresentation = {
+  mode: "dock",
+};
+
+/** What a shared version holds: the document and where it is shown. */
+const shared = (
+  document: SurveyDocumentV1,
+  presentation: SurveyPresentation = FLOATING_PANEL,
+) => ({ document, presentation });
 
 const document: SurveyDocumentV1 = {
   authoringSchemaVersion: 1,
@@ -42,21 +54,21 @@ describe("describeRevisionChanges for screens", () => {
       success: { title: "Takk!" },
     };
 
-    expect(describeRevisionChanges(withIntro, document)).toContain(
-      "Velkomstside er lagt til.",
-    );
-    expect(describeRevisionChanges(document, withIntro)).toContain(
-      "Velkomstside er fjernet.",
-    );
-    expect(describeRevisionChanges(withChangedIntro, withIntro)).toContain(
-      "Velkomstsiden er endret.",
-    );
-    expect(describeRevisionChanges(withSuccess, document)).toContain(
-      "Bekreftelse etter innsending er lagt til.",
-    );
-    expect(describeRevisionChanges(document, withSuccess)).toContain(
-      "Bekreftelse etter innsending er fjernet.",
-    );
+    expect(
+      describeRevisionChanges(shared(withIntro), shared(document)),
+    ).toContain("Velkomstside er lagt til.");
+    expect(
+      describeRevisionChanges(shared(document), shared(withIntro)),
+    ).toContain("Velkomstside er fjernet.");
+    expect(
+      describeRevisionChanges(shared(withChangedIntro), shared(withIntro)),
+    ).toContain("Velkomstsiden er endret.");
+    expect(
+      describeRevisionChanges(shared(withSuccess), shared(document)),
+    ).toContain("Bekreftelse etter innsending er lagt til.");
+    expect(
+      describeRevisionChanges(shared(document), shared(withSuccess)),
+    ).toContain("Bekreftelse etter innsending er fjernet.");
   });
 });
 
@@ -171,11 +183,11 @@ describe("survey revision exports", () => {
       ],
     };
 
-    expect(describeRevisionChanges(changed, document)).toEqual([
+    expect(describeRevisionChanges(shared(changed), shared(document))).toEqual([
       "Tittel eller beskrivelse er endret på 1 side(r).",
       "Teksten er endret i 1 spørsmål.",
     ]);
-    expect(describeRevisionChanges(document)).toEqual([
+    expect(describeRevisionChanges(shared(document))).toEqual([
       "Første delte versjon i prosjektet.",
     ]);
   });
@@ -189,6 +201,7 @@ describe("survey revision exports", () => {
       name: "Kvittering",
       surveyId: "kvittering-v1",
       document,
+      presentation: FLOATING_PANEL,
       documentHash: "a".repeat(64),
       definitionHash: "b".repeat(64),
       createdBy: "A123456",
@@ -210,5 +223,165 @@ describe("survey revision exports", () => {
     ).toBe(
       "[Kvittering \\[beta\\] – versjon 3](https://lumi.example/revision/1)",
     );
+  });
+});
+
+describe("describeRevisionChanges for the presentation", () => {
+  const atContent: SurveyPresentation = { mode: "inline" };
+
+  it("describes a survey that is moved without a single question changing", () => {
+    expect(
+      describeRevisionChanges(shared(document, atContent), shared(document)),
+    ).toEqual([
+      "Visningen er endret fra «Flytende panel» til «Ved innholdet».",
+    ]);
+  });
+
+  it("says that nothing changed when neither the document nor the presentation did", () => {
+    expect(
+      describeRevisionChanges(
+        shared(document, atContent),
+        shared(document, atContent),
+      ),
+    ).toEqual(["Ingen semantiske endringer oppdaget."]);
+  });
+
+  it("lists a moved survey together with changes in the document", () => {
+    const changed: SurveyDocumentV1 = {
+      ...document,
+      pages: [{ ...document.pages[0], title: "Hvordan gikk det?" }],
+    };
+
+    expect(
+      describeRevisionChanges(shared(changed, atContent), shared(document)),
+    ).toEqual([
+      "Visningen er endret fra «Flytende panel» til «Ved innholdet».",
+      "Tittel eller beskrivelse er endret på 1 side(r).",
+    ]);
+  });
+
+  it("says nothing about the presentation of a version an API from before the choice sent", () => {
+    const unknown = {
+      ...shared(document),
+      presentationUnknown: true,
+    };
+    const notCompared =
+      "Visningen kunne ikke hentes, så den er ikke sammenlignet.";
+    expect(
+      describeRevisionChanges(shared(document, atContent), unknown),
+    ).toEqual([`Ingen endringer i surveydokumentet. ${notCompared}`]);
+    const changed: SurveyDocumentV1 = {
+      ...document,
+      pages: [{ ...document.pages[0], title: "Hvordan gikk det?" }],
+    };
+    expect(
+      describeRevisionChanges(
+        { ...shared(changed), presentationUnknown: true },
+        shared(document, atContent),
+      ),
+    ).toEqual([
+      "Tittel eller beskrivelse er endret på 1 side(r).",
+      notCompared,
+    ]);
+  });
+});
+
+describe("describeRevisionChanges for the order of pages", () => {
+  const page = (id: string): SurveyDocumentV1["pages"][number] => ({
+    id,
+    questions: [
+      { id: `sporsmal-${id}`, type: "text", prompt: "Hva tenker du?" },
+    ] as SurveyDocumentV1["pages"][number]["questions"],
+  });
+
+  it("tells that the pages have changed places, also when an id holds the character between ids", () => {
+    const before: SurveyDocumentV1 = {
+      ...document,
+      pages: [page("a"), page("a|a")],
+    };
+    const after: SurveyDocumentV1 = {
+      ...document,
+      pages: [page("a|a"), page("a")],
+    };
+
+    expect(describeRevisionChanges(shared(after), shared(before))).toEqual([
+      "Rekkefølgen på sidene er endret.",
+    ]);
+  });
+});
+
+describe("serializeSurveyEmbedExample", () => {
+  it("uses the floating panel and the lowest version the example runs on", () => {
+    const example = serializeSurveyEmbedExample({
+      surveyId: "kvittering-v1",
+      presentation: FLOATING_PANEL,
+    });
+
+    // `transport={{ endpoint }}` came in 2.5.0, after the document format.
+    expect(example).toContain('transport={{ endpoint: "/api/lumi/feedback" }}');
+    expect(example).toContain(
+      "// Krever @navikt/lumi-survey 2.5.0 eller nyere.",
+    );
+    expect(example).toContain(
+      'import { LumiSurveyDock } from "@navikt/lumi-survey/client";',
+    );
+    expect(example).toContain(
+      '    <LumiSurveyDock\n      surveyId="kvittering-v1"',
+    );
+    expect(example).not.toContain("LumiSurveyInline");
+    expect(example).not.toContain("context=");
+  });
+
+  it("includes the inline component and its minimum version", () => {
+    const example = serializeSurveyEmbedExample({
+      surveyId: "kalkulator-v1",
+      presentation: {
+        mode: "inline",
+      },
+    });
+
+    expect(example).toContain(
+      "// Krever @navikt/lumi-survey 2.6.0 eller nyere.",
+    );
+    expect(example).toContain(
+      'import { LumiSurveyInline } from "@navikt/lumi-survey/client";',
+    );
+    expect(example).not.toContain("context=");
+
+    expect(example).not.toContain("LumiSurveyDock");
+  });
+
+  it("writes a survey id with quotes or braces as an expression", () => {
+    const example = serializeSurveyEmbedExample({
+      surveyId: 'min "survey" {1}',
+      presentation: FLOATING_PANEL,
+    });
+
+    expect(example).toContain('surveyId={"min \\"survey\\" {1}"}');
+  });
+
+  it("writes a survey id with an entity as an expression, so JSX does not decode it", () => {
+    // In a quoted JSX attribute `&amp;` is read as `&`, which is another id.
+    const example = serializeSurveyEmbedExample({
+      surveyId: "valg&amp;svar",
+      presentation: FLOATING_PANEL,
+    });
+
+    expect(example).toContain('surveyId={"valg&amp;svar"}');
+    expect(example).not.toContain('surveyId="valg');
+  });
+
+  it("imports both components from the entry that works in a server component", () => {
+    // The main entry has no "use client". Rendered from a server component
+    // in the Next.js App Router, it fails.
+    for (const presentation of [FLOATING_PANEL, { mode: "inline" as const }]) {
+      const example = serializeSurveyEmbedExample({
+        surveyId: "kalkulator-v1",
+        presentation,
+      });
+      expect(example).toMatch(/from "@navikt\/lumi-survey\/client";\n/);
+
+      expect(example).toContain('import { survey } from "./survey";');
+    }
   });
 });

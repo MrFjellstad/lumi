@@ -26,9 +26,16 @@ Utkastet lagres automatisk for teamet.
 
 Survey-ID-en holder svarene sammen i dashboardet: alle svar med samme survey-ID regnes som den samme surveyen, se [Survey-identitet og endringer](/guider/survey-identitet). Utvikleren bestemmer den endelige ID-en i koden. Forslaget kan dere endre under **Innstillinger for utkastet**, tannhjulet øverst i utkastet.
 
-## Hvor og når brukeren ser surveyen
+## Hvor og når brukeren ser surveyen {#visning}
 
-Som standard ligger widgeten nederst til høyre i nettleservinduet og er åpen når siden lastes. Lukker brukeren den med krysset, blir den liggende som knappen **Gi tilbakemelding**, og etter innsending forsvinner den helt når brukeren lukker den. Om og hvor lenge widgeten husker at brukeren har lukket den, står i [Lagring](/guider/lagring).
+Velg **Visning** i forhåndsvisningen. Nye utkast starter med **Flytende panel**.
+
+| Visning | Hva brukeren ser |
+| :--- | :--- |
+| **Flytende panel** | Et panel nederst i vinduet. Med standardinnstillingene starter det minimert som **Gi tilbakemelding** når widgeten mangler [samtykke til lagring](/guider/lagring#uten-samtykke). |
+| **Ved innholdet** | Surveyen står på siden der utvikleren setter den inn, for eksempel under en resultatliste. Kvitteringen vises på samme sted. |
+
+Med **Ved innholdet** kan dere prøve surveyen i full bredde og mobilbredde.
 
 ## Sjekk surveyen før dere deler
 
@@ -50,8 +57,9 @@ Den delte versjonen beholder innholdet sitt når dere fortsetter å redigere utk
 Fra versjonssiden kan dere:
 
 - velge **Kopier TypeScript** for å hente surveyen til appen
+- velge **Kopier eksempelet** under **Slik viser appen surveyen** for å hente koden for valgt visning
 - velge **Kopier lenke og sammendrag** for å lime inn lenken i en oppgave eller pull request
-- se under **Hva er endret?** hva som er endret fra forrige delte versjon
+- se under **Hva er endret?** hva som er endret fra forrige delte versjon, også visningen
 - prøve surveyen i den ekte widgeten uten å sende inn data
 
 ### Endringer som krever ny survey-ID

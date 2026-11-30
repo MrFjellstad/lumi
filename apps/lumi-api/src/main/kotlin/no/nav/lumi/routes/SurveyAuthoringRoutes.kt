@@ -22,6 +22,7 @@ import no.nav.lumi.config.auth.authorizedTeam
 import no.nav.lumi.config.exception.ApiErrorException
 import no.nav.lumi.domain.CreateSurveyAuthoringProjectRequest
 import no.nav.lumi.domain.CreateSurveyAuthoringRevisionRequest
+import no.nav.lumi.domain.SurveyAuthoringPresentation
 import no.nav.lumi.domain.UpdateSurveyAuthoringDraftRequest
 import no.nav.lumi.repository.CreateSurveyAuthoringRevisionResult
 import no.nav.lumi.repository.SurveyAuthoringProjectRepository
@@ -48,6 +49,7 @@ fun Route.surveyAuthoringRoutes(
     post<ApiV1Intern.Authoring.Projects> {
         val request = receiveAuthoringRequest<CreateSurveyAuthoringProjectRequest>(call)
         val validated = validateProjectInput(request.name, request.surveyId, request.document)
+        val presentation = request.presentation ?: SurveyAuthoringPresentation.FLOATING_PANEL
         val principalIdentity = stablePrincipalIdentity(call.authorizedPrincipal)
             ?: throw ApiErrorException.BadRequestException("Authenticated user needs a stable identity")
 
@@ -56,6 +58,7 @@ fun Route.surveyAuthoringRoutes(
             name = validated.name,
             surveyId = validated.surveyId,
             document = request.document,
+            presentation = presentation,
             principalIdentity = principalIdentity,
             maxProjects = MAX_PROJECTS_PER_TEAM,
         ) ?: throw ApiErrorException.TooManyRequestsException(
@@ -101,6 +104,7 @@ fun Route.surveyAuthoringRoutes(
                 name = validated.name,
                 surveyId = validated.surveyId,
                 document = request.document,
+                presentation = request.presentation,
                 principalIdentity = principalIdentity,
             )
         ) {

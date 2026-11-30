@@ -637,7 +637,217 @@ class SurveyAuthoringRoutesTest : FunSpec({
             }.status shouldBe HttpStatusCode.NotFound
         }
     }
+    test("a project starts as the floating panel when the client sends no presentation") {
+        testApplication {
+            application { testModule() }
+            val client = createTestClient()
+
+            val created = client.post("/api/v1/intern/authoring/projects?team=team-test") {
+                header(HttpHeaders.Authorization, "Bearer test-token")
+                contentType(ContentType.Application.Json)
+                setBody(createBody())
+            }
+
+            created.status shouldBe HttpStatusCode.Created
+            val presentation = Json.parseToJsonElement(created.bodyAsText()).jsonObject
+                .getValue("presentation").jsonObject
+            presentation.getValue("mode").jsonPrimitive.content shouldBe "dock"
+
+            // The list of projects says the same, without the document.
+            val listed = client.get("/api/v1/intern/authoring/projects?team=team-test") {
+                header(HttpHeaders.Authorization, "Bearer test-token")
+            }
+            Json.parseToJsonElement(listed.bodyAsText()).jsonArray.single().jsonObject
+                .getValue("presentation").jsonObject
+                .getValue("mode").jsonPrimitive.content shouldBe "dock"
+        }
+    }
+
+    test("the presentation is saved with the draft and bumps the draft version") {
+        testApplication {
+            application { testModule() }
+            val client = createTestClient()
+            val created = client.post("/api/v1/intern/authoring/projects?team=team-test") {
+                header(HttpHeaders.Authorization, "Bearer test-token")
+                contentType(ContentType.Application.Json)
+                setBody(createBody())
+            }
+            val projectId = Json.parseToJsonElement(created.bodyAsText()).jsonObject
+                .getValue("id").jsonPrimitive.content
+            val draftPath = "/api/v1/intern/authoring/projects/$projectId/draft?team=team-test"
+
+            val saved = client.put(draftPath) {
+                header(HttpHeaders.Authorization, "Bearer test-token")
+                contentType(ContentType.Application.Json)
+                setBody(presentationBody(expectedVersion = 1, presentation = """{"mode":"inline"}"""))
+            }
+
+            saved.status shouldBe HttpStatusCode.OK
+            val savedJson = Json.parseToJsonElement(saved.bodyAsText()).jsonObject
+            // A change of presentation alone is a new draft version: only a
+            // new version can be shared as a new revision.
+            savedJson.getValue("draftVersion").jsonPrimitive.content shouldBe "2"
+            savedJson.getValue("presentation").jsonObject
+                .getValue("mode").jsonPrimitive.content shouldBe "inline"
+
+            val reopened = client.get("/api/v1/intern/authoring/projects/$projectId?team=team-test") {
+                header(HttpHeaders.Authorization, "Bearer test-token")
+            }
+            Json.parseToJsonElement(reopened.bodyAsText()).jsonObject
+                .getValue("presentation").jsonObject
+                .getValue("mode").jsonPrimitive.content shouldBe "inline"
+        }
+    }
+
+    test("a save without presentation keeps the stored presentation") {
+        testApplication {
+            application { testModule() }
+            val client = createTestClient()
+            val created = client.post("/api/v1/intern/authoring/projects?team=team-test") {
+                header(HttpHeaders.Authorization, "Bearer test-token")
+                contentType(ContentType.Application.Json)
+                setBody(presentationBody(expectedVersion = null, presentation = """{"mode":"inline"}"""))
+            }
+            created.status shouldBe HttpStatusCode.Created
+            val projectId = Json.parseToJsonElement(created.bodyAsText()).jsonObject
+                .getValue("id").jsonPrimitive.content
+
+            // An older dashboard saves the questions and knows no presentation.
+            val saved = client.put("/api/v1/intern/authoring/projects/$projectId/draft?team=team-test") {
+                header(HttpHeaders.Authorization, "Bearer test-token")
+                contentType(ContentType.Application.Json)
+                setBody(updateBody(expectedVersion = 1, name = "Endret av eldre klient"))
+            }
+
+            saved.status shouldBe HttpStatusCode.OK
+            Json.parseToJsonElement(saved.bodyAsText()).jsonObject
+                .getValue("presentation").jsonObject
+                .getValue("mode").jsonPrimitive.content shouldBe "inline"
+        }
+    }
+
+    test("each shared revision freezes the presentation, outside the document hash") {
+        testApplication {
+            application { testModule() }
+            val client = createTestClient()
+            val created = client.post("/api/v1/intern/authoring/projects?team=team-test") {
+                header(HttpHeaders.Authorization, "Bearer test-token")
+                contentType(ContentType.Application.Json)
+                setBody(createBody())
+            }
+            val projectId = Json.parseToJsonElement(created.bodyAsText()).jsonObject
+                .getValue("id").jsonPrimitive.content
+            val revisionsPath = "/api/v1/intern/authoring/projects/$projectId/revisions?team=team-test"
+
+            suspend fun share(expectedDraftVersion: Long) = client.post(revisionsPath) {
+                header(HttpHeaders.Authorization, "Bearer test-token")
+                contentType(ContentType.Application.Json)
+                setBody("""{"expectedDraftVersion":$expectedDraftVersion}""")
+            }
+
+            val first = share(expectedDraftVersion = 1)
+            first.status shouldBe HttpStatusCode.Created
+            val firstJson = Json.parseToJsonElement(first.bodyAsText()).jsonObject
+            firstJson.getValue("presentation").jsonObject
+                .getValue("mode").jsonPrimitive.content shouldBe "dock"
+
+            // The same document, moved to the content. Nothing else changes.
+            client.put("/api/v1/intern/authoring/projects/$projectId/draft?team=team-test") {
+                header(HttpHeaders.Authorization, "Bearer test-token")
+                contentType(ContentType.Application.Json)
+                setBody(presentationBody(expectedVersion = 1, presentation = """{"mode":"inline"}"""))
+            }.status shouldBe HttpStatusCode.OK
+
+            val second = share(expectedDraftVersion = 2)
+            second.status shouldBe HttpStatusCode.Created
+            val secondJson = Json.parseToJsonElement(second.bodyAsText()).jsonObject
+            secondJson.getValue("revisionNumber").jsonPrimitive.content shouldBe "2"
+            secondJson.getValue("presentation").jsonObject
+                .getValue("mode").jsonPrimitive.content shouldBe "inline"
+            secondJson.getValue("documentHash").jsonPrimitive.content shouldBe
+                firstJson.getValue("documentHash").jsonPrimitive.content
+            secondJson.getValue("definitionHash").jsonPrimitive.content shouldBe
+                firstJson.getValue("definitionHash").jsonPrimitive.content
+
+            // The list of revisions shows where each one was meant to stand.
+            val listed = client.get(revisionsPath) {
+                header(HttpHeaders.Authorization, "Bearer test-token")
+            }
+            Json.parseToJsonElement(listed.bodyAsText()).jsonArray.map {
+                it.jsonObject.getValue("presentation").jsonObject.getValue("mode").jsonPrimitive.content
+            } shouldBe listOf("inline", "dock")
+
+            // The first revision is still the floating panel.
+            val detail = client.get(
+                "/api/v1/intern/authoring/revisions/${secondJson.getValue("id").jsonPrimitive.content}?team=team-test",
+            ) {
+                header(HttpHeaders.Authorization, "Bearer test-token")
+            }
+            val detailJson = Json.parseToJsonElement(detail.bodyAsText()).jsonObject
+            detailJson.getValue("revision").jsonObject.getValue("presentation").jsonObject
+                .getValue("mode").jsonPrimitive.content shouldBe "inline"
+            detailJson.getValue("previousRevision").jsonObject.getValue("presentation").jsonObject
+                .getValue("mode").jsonPrimitive.content shouldBe "dock"
+        }
+    }
+
+    test("an invalid presentation is rejected and leaves the draft as it was") {
+        testApplication {
+            application { testModule() }
+            val client = createTestClient()
+            val created = client.post("/api/v1/intern/authoring/projects?team=team-test") {
+                header(HttpHeaders.Authorization, "Bearer test-token")
+                contentType(ContentType.Application.Json)
+                setBody(createBody())
+            }
+            val projectId = Json.parseToJsonElement(created.bodyAsText()).jsonObject
+                .getValue("id").jsonPrimitive.content
+
+            suspend fun save(presentation: String) =
+                client.put("/api/v1/intern/authoring/projects/$projectId/draft?team=team-test") {
+                    header(HttpHeaders.Authorization, "Bearer test-token")
+                    contentType(ContentType.Application.Json)
+                    setBody(presentationBody(expectedVersion = 1, presentation = presentation))
+                }
+
+            save("""{"mode":"popup"}""").status shouldBe HttpStatusCode.BadRequest
+            save("""{}""").status shouldBe HttpStatusCode.BadRequest
+
+            val reopened = client.get("/api/v1/intern/authoring/projects/$projectId?team=team-test") {
+                header(HttpHeaders.Authorization, "Bearer test-token")
+            }
+            Json.parseToJsonElement(reopened.bodyAsText()).jsonObject
+                .getValue("draftVersion").jsonPrimitive.content shouldBe "1"
+        }
+    }
 })
+
+/**
+ * The document from [createBody] with a presentation beside it: a create
+ * request without `expectedVersion`, a draft save with it.
+ */
+private fun presentationBody(expectedVersion: Long?, presentation: String) = """
+    {
+      ${if (expectedVersion != null) "\"expectedVersion\": $expectedVersion," else ""}
+      "name": "Første utkast",
+      "surveyId": "verksted-test",
+      "presentation": $presentation,
+      "document": {
+        "authoringSchemaVersion": 1,
+        "type": "rating",
+        "pages": [{
+          "id": "opplevelse",
+          "title": "Fortell om opplevelsen",
+          "questions": [{
+            "id": "rating",
+            "type": "rating",
+            "prompt": "Hvordan gikk det?",
+            "required": true
+          }]
+        }]
+      }
+    }
+""".trimIndent()
 
 private fun createBody() = """
     {

@@ -869,6 +869,59 @@
   width: 48%;
 }
 
+/* The survey at the content: a page that scrolls inside the stage. */
+.stageInlineScroller {
+  /* The page must not determine the measured viewport's height. */
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.stageInlinePage {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  width: 100%;
+  margin-inline: auto;
+  background: var(--ax-bg-neutral-soft);
+}
+
+.stageInlinePage[data-width="mobile"] {
+  width: min(100%, 22.5rem);
+  border-inline: 1px solid var(--ax-border-neutral-subtle);
+}
+
+.stageInlineBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ax-space-16);
+  padding: var(--ax-space-16);
+}
+
+.stageExample {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ax-space-8);
+  overflow-wrap: anywhere;
+  padding: var(--ax-space-16);
+  background: var(--ax-bg-default);
+  border: 1px dashed var(--ax-border-neutral);
+  border-radius: var(--ax-radius-8);
+}
+
+.stageInlineSurvey {
+  min-width: 0;
+}
+
+.presentationControls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ax-space-12);
+  align-items: flex-start;
+}
+
 .stageEmpty {
   position: absolute;
   inset: auto var(--ax-space-16) var(--ax-space-16);

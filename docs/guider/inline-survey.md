@@ -6,6 +6,8 @@ title: Vis surveyen ved innholdet
 
 Bruk `LumiSurveyInline` når spørsmålet gjelder noe bestemt på siden, for eksempel resultatet fra en kalkulator. Komponenten finnes fra versjon 2.6.0 av `@navikt/lumi-survey`.
 
+Velg **Ved innholdet** under **Visning** i Surveyverksted. På versjonssiden finner dere et [kodeeksempel for appen](/kom-i-gang/konfigurer-survey).
+
 ## Sett inn komponenten
 
 [Installer widgeten og importer stilarkene](/kom-i-gang/installer-widget). Legg surveyen der brukeren skal svare.
