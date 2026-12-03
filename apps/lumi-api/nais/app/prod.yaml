@@ -64,6 +64,8 @@ spec:
           namespace: isa
         - application: spinntektsmelding-frontend
           namespace: helsearbeidsgiver
+        - application: watson-sak
+          namespace: holmes
     outbound:
       external:
         - host: console.nav.cloud.nais.io
